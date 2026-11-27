@@ -1,8 +1,22 @@
-import Any from './properties/Any/regex.mjs';
-import Cc  from './categories/Cc/regex.mjs';
-import Cf  from './categories/Cf/regex.mjs';
-import P   from './categories/P/regex.mjs';
-import S   from './categories/S/regex.mjs';
-import Z   from './categories/Z/regex.mjs';
+import { join, resolve } from 'path';
+import { readdir, stat } from 'fs';
+import { promisify } from 'util';
 
-export { Any, Cc, Cf, P, S, Z };
+const toStats = promisify(stat);
+const toRead = promisify(readdir);
+
+export async function totalist(dir, callback, pre='') {
+	dir = resolve('.', dir);
+	await toRead(dir).then(arr => {
+		return Promise.all(
+			arr.map(str => {
+				let abs = join(dir, str);
+				return toStats(abs).then(stats => {
+					return stats.isDirectory()
+						? totalist(abs, callback, join(pre, str))
+						: callback(join(pre, str), abs, stats)
+				});
+			})
+		);
+	});
+}
